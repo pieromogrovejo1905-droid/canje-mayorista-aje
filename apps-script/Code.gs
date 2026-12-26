@@ -24,6 +24,9 @@ const ESQUEMA = {
   // Una fila por mercado y drop. mercado = "otros" aplica a los mercados que no tengan filas propias.
   Drops: ['mercado', 'drop', 'paquetes_min', 'premio_familiar', 'premio_personal'],
   Config: ['clave', 'valor', 'nota'],
+  // Pedidos de cambios del supervisor y de Free. Las 3 últimas columnas las llena el agente de tickets.
+  Tickets: ['id', 'num', 'registrado', 'usuario', 'nombre', 'rol', 'mercado', 'urgente', 'detalle', 'foto', 'notas',
+    'estado', 'respuesta', 'actualizado'],
 };
 const COLUMNAS_TEXTO = ['id', 'fecha', 'hora', 'usuario', 'contrasena', 'celular', 'valor'];
 
@@ -126,6 +129,11 @@ function doPost(e) {
       if (!esJefe_(u)) return out_({ ok: false, code: 'auth', error: 'El acceso interno es solo para el supervisor y el coordinador' });
       return out_(Object.assign(datos_(true), { usuario: u }));
     }
+    const T = { tickets: tickets_, ticket: ticket_, ticket_nota: ticketNota_ }[b.tipo];
+    if (T) {
+      if (!esJefe_(u)) return out_({ ok: false, code: 'auth', error: 'Los pedidos son solo para el supervisor y el equipo Free' });
+      return out_(T(b, u));
+    }
     const fn = { asistencia: asistencia_, canje: canje_, incidencia: incidencia_ }[b.tipo];
     if (!fn) return out_({ ok: false, code: 'val', error: 'Tipo de registro desconocido' });
     if (!b.id) return out_({ ok: false, code: 'val', error: 'Falta el id del registro' });
@@ -214,6 +222,66 @@ function datos_(interno) {
   const o = { ok: true, generado: ahora_(), canjes: canjes, incidencias: incidencias, drops: drops_() };
   if (interno) o.asistencia = leer_('Asistencia').filter(f);
   return o;
+}
+
+/* ------------------------------------------------------------------ */
+/* Pedidos de cambios (tickets)                                        */
+/* ------------------------------------------------------------------ */
+
+function hojaTickets_() {
+  const ss = ss_(), cols = ESQUEMA.Tickets;
+  let sh = ss.getSheetByName('Tickets');
+  if (sh) return sh;
+  sh = ss.insertSheet('Tickets');
+  sh.getRange(1, 1, sh.getMaxRows(), cols.length).setNumberFormat('@');
+  sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold').setBackground('#1f2937').setFontColor('#ffffff');
+  sh.setFrozenRows(1);
+  return sh;
+}
+
+/** Texto libre: más largo que limpio_ y sin que Sheets lo tome como fórmula. */
+function textoLibre_(s) {
+  const t = String(s === undefined || s === null ? '' : s).trim().slice(0, 2000);
+  return /^[=+\-@]/.test(t) ? '· ' + t : t;
+}
+
+function tickets_() {
+  hojaTickets_();
+  return { ok: true, tickets: leer_('Tickets').reverse().slice(0, 200) };
+}
+
+function ticket_(b, u) {
+  if (!b.id) throw val_('Falta el id del pedido');
+  hojaTickets_();
+  if (existeId_('Tickets', b.id)) return { ok: true, duplicado: true };
+  const detalle = textoLibre_(b.detalle);
+  if (detalle.length < 5) throw val_('Cuéntanos qué necesitas cambiar');
+  const mercado = MERCADOS.indexOf(b.mercado) >= 0 ? b.mercado : 'Todos';
+  const subidas = [], ahora = ahora_();
+  const foto = b.foto ? foto_(b.foto, 'pedido_' + ahora, ahora.slice(0, 10), subidas) : '';
+  return conLock_(function () {
+    if (existeId_('Tickets', b.id)) { borrar_(subidas); return { ok: true, duplicado: true }; }
+    const num = leer_('Tickets').reduce(function (n, t) { return Math.max(n, Number(t.num) || 0); }, 0) + 1;
+    agregar_('Tickets', { id: b.id, num: num, registrado: ahora, usuario: u.usuario, nombre: u.nombre, rol: u.rol, mercado: mercado,
+      urgente: b.urgente ? 'SI' : 'NO', detalle: detalle, foto: foto, estado: 'Pendiente' });
+    return { ok: true, num: num };
+  });
+}
+
+/** La persona agrega algo al pedido (o avisa que no quedó): vuelve a Pendiente para que el agente lo revise. */
+function ticketNota_(b, u) {
+  const texto = textoLibre_(b.texto);
+  if (!texto) throw val_('Escribe tu comentario');
+  return conLock_(function () {
+    const sh = hojaTickets_(), cols = ESQUEMA.Tickets, ts = leer_('Tickets');
+    const i = ts.findIndex(function (t) { return t.id === String(b.ticket); });
+    if (i < 0) throw val_('El pedido no existe');
+    const ahora = ahora_(), linea = '[' + ahora.slice(0, 16) + ' · ' + u.nombre + '] ' + texto;
+    sh.getRange(i + 2, cols.indexOf('notas') + 1).setValue((ts[i].notas ? ts[i].notas + '\n' : '') + linea);
+    sh.getRange(i + 2, cols.indexOf('estado') + 1).setValue('Pendiente');
+    sh.getRange(i + 2, cols.indexOf('actualizado') + 1).setValue(ahora);
+    return { ok: true };
+  });
 }
 
 function esJefe_(u) { return /^(supervisor|coordinador)/.test(String(u && u.rol || '')); }

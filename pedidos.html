@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pedidos de cambios · Canje Mayorista AJE</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3b47e0">
+<link rel="icon" href="img/aje.png" type="image/png">
+<script src="config.js"></script>
+<style>
+  :root{--accent:#3b47e0;--accent-soft:#eceefd;--bg:#f3f4fb;--ink:#0b1f4d;--ink2:#4a5275;--muted:#6b7294;--line:#e1e4f3;
+    --ok:#1d7a46;--ok-soft:#e6f4ec;--warn:#9a5800;--warn-soft:#fdf1df;--err:#b42318;--err-soft:#fdecea;color-scheme:light}
+  *{box-sizing:border-box}[hidden]{display:none!important}
+  body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--accent);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 16px}
+  .hrow{display:flex;align-items:center;gap:12px;max-width:640px;margin:0 auto}
+  .hrow .free{height:34px}.ajebox{background:#fff;border-radius:10px;padding:4px 7px;display:flex}.ajebox img{height:28px}
+  .hrow b{display:block;font-size:17px;line-height:1.2}.hrow span span{font-size:12.5px;opacity:.9}
+  main{max-width:640px;margin:0 auto;padding:12px 16px 40px}
+  .back{display:inline-block;color:var(--accent);font-weight:600;padding:8px 0 12px;text-decoration:none}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+  h1{font-size:19px;margin:0 0 4px}h2{font-size:16px;margin:20px 0 10px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0}
+  label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var(--ink2)}
+  input[type=text],input[type=password],select,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #cfd3ea;border-radius:12px;background:#fff;color:var(--ink)}
+  textarea{min-height:110px;resize:vertical}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .btn{width:100%;border:0;border-radius:14px;background:var(--accent);color:#fff;font:inherit;font-weight:700;font-size:16px;padding:15px;cursor:pointer;margin-top:16px}
+  .btn:disabled{opacity:.55}
+  .foto{display:flex;align-items:center;gap:12px;border:1px dashed #b8bee0;border-radius:12px;padding:12px;cursor:pointer;background:#fafbff;font-weight:500}
+  .foto img{width:56px;height:56px;object-fit:cover;border-radius:10px}.foto input{position:absolute;opacity:0;width:1px;height:1px}
+  .chk{display:flex;align-items:center;gap:10px;font-weight:500}.chk input{width:20px;height:20px}
+  .msg{padding:10px 12px;border-radius:12px;margin-top:12px;font-size:14px;background:var(--err-soft);color:var(--err)}
+  .msg.ok{background:var(--ok-soft);color:var(--ok)}
+  .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .chip{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:99px;white-space:nowrap;background:var(--accent-soft);color:var(--accent)}
+  .chip.ok{background:var(--ok-soft);color:var(--ok)}.chip.warn{background:var(--warn-soft);color:var(--warn)}
+  .txt{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
+  .resp{background:var(--ok-soft);border-radius:12px;padding:10px 12px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .notas{color:var(--ink2);font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}
+  .lnk{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;padding:10px 12px 2px 0;cursor:pointer;text-decoration:none;display:inline-block}
+</style>
+</head>
+<body>
+<header><div class="hrow"><img class="free" src="img/free-blanco.png" alt="Free"><span class="ajebox"><img src="img/aje.png" alt="AJE"></span><span><b>Pedidos de cambios</b><span id="quien">Canje Mayorista</span></span></div></header>
+<main>
+  <a class="back" id="volver" href="index.html">← Volver</a>
+
+  <form class="card" id="fLogin" hidden>
+    <h1>Ingresa</h1><p class="sub">Con el usuario del supervisor o del equipo Free.</p>
+    <label for="u">Usuario</label><input id="u" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="c">Contraseña</label><input id="c" type="password" autocomplete="current-password" required>
+    <div class="msg" id="eLogin" role="alert" hidden></div>
+    <button class="btn">Ingresar</button>
+  </form>
+
+  <div id="zona" hidden>
+    <form class="card" id="fNuevo">
+      <h1>¿Qué necesitas cambiar?</h1>
+      <p class="sub">Escríbelo como se lo dirías a una persona: qué está mal o qué falta, y cómo debería quedar.</p>
+      <label for="det">Tu pedido</label><textarea id="det" maxlength="2000" required placeholder="Ej. En Caquetá falta la bebida CIELO 1L en el formato personal"></textarea>
+      <label for="mer">Mercado</label><select id="mer"></select>
+      <label for="foto">Captura o foto (opcional)</label>
+      <label class="foto" for="foto" style="margin:0"><img id="prev" alt="" hidden><span id="fTxt">Elegir imagen</span><input id="foto" type="file" accept="image/*"></label>
+      <label class="chk"><input type="checkbox" id="urg"> Es urgente: impide trabajar hoy</label>
+      <div class="msg" id="eNuevo" role="alert" hidden></div>
+      <button class="btn" id="bEnviar">Enviar pedido</button>
+    </form>
+    <h2>Pedidos enviados</h2>
+    <div id="lista"><p class="sub">Cargando…</p></div>
+  </div>
+</main>
+<script>
+const C = window.AJE, $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lee = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const msg = (id, t, ok) => { const e = $(id); e.textContent = t || ''; e.hidden = !t; e.classList.toggle('ok', !!ok); };
+const uid = () => 'tk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+let S = null, foto = '', idNuevo = uid();
+
+// Usa la sesión de la app o del dashboard interno, según de dónde viene la persona.
+function sesiones() {
+  const a = lee('aje:sesion'), d = lee('aje:dashInt'), l = [];
+  if (a && /^(supervisor|coordinador)/.test(a.rol || '')) l.push({ usuario: a.usuario, clave: a.clave, de: 'app.html' });
+  if (d && d.u) l.push({ usuario: d.u, clave: d.c, de: 'dashboard.html?interno' });
+  return /dashboard/.test(document.referrer) ? l.reverse() : l;
+}
+async function api(b) {
+  const r = await fetch(C.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({}, b, { usuario: S.usuario, clave: S.clave })) });
+  return r.json();
+}
+function pintar(ts) {
+  const cl = { 'Atendido': 'ok', 'Falta información': 'warn', 'Esperando aprobación': 'warn' };
+  $('#lista').innerHTML = ts.length ? ts.map(t => `<div class="card">
+    <div class="top"><div><b>#${esc(t.num)} · ${esc(t.mercado)}</b><div class="sub">${esc(t.nombre)} · ${esc(String(t.registrado).slice(0, 16))}${t.urgente === 'SI' ? ' · <b style="color:var(--err)">Urgente</b>' : ''}</div></div><span class="chip ${cl[t.estado] || ''}">${esc(t.estado)}</span></div>
+    <p class="txt">${esc(t.detalle)}</p>
+    ${t.notas ? `<div class="notas">${esc(t.notas)}</div>` : ''}
+    ${t.respuesta ? `<div class="resp"><b>Respuesta</b>\n${esc(t.respuesta)}</div>` : ''}
+    ${/^https:\/\/drive\.google\.com\//.test(t.foto) ? `<a class="lnk" href="${esc(t.foto)}" target="_blank" rel="noopener">Ver imagen</a>` : ''}
+    <button class="lnk" data-nota="${esc(t.id)}">${t.estado === 'Atendido' ? 'Aún no quedó' : 'Agregar comentario'}</button>
+    <form data-f="${esc(t.id)}" hidden><textarea aria-label="Comentario" maxlength="2000" required placeholder="Cuéntanos qué falta"></textarea><button class="btn">Enviar comentario</button></form>
+  </div>`).join('') : '<p class="sub">Todavía no hay pedidos. El primero aparecerá aquí con su estado.</p>';
+  document.querySelectorAll('[data-nota]').forEach(b => b.onclick = () => { const f = b.nextElementSibling; f.hidden = !f.hidden; if (!f.hidden) f.querySelector('textarea').focus(); });
+  document.querySelectorAll('[data-f]').forEach(f => f.onsubmit = async e => {
+    e.preventDefault(); const b = f.querySelector('button'); b.disabled = true;
+    try { const r = await api({ tipo: 'ticket_nota', ticket: f.dataset.f, texto: f.querySelector('textarea').value }); if (!r.ok) throw new Error(r.error); await cargar(); }
+    catch (x) { alert(x instanceof TypeError ? 'No hay conexión. Intenta otra vez.' : x.message); b.disabled = false; }
+  });
+}
+async function cargar() { const r = await api({ tipo: 'tickets' }); if (!r.ok) throw Object.assign(new Error(r.error), { auth: r.code === 'auth' }); pintar(r.tickets); }
+async function entrar(s) {
+  S = s; await cargar();
+  $('#fLogin').hidden = true; $('#zona').hidden = false; $('#quien').textContent = 'Canje Mayorista · ' + s.usuario;
+  if (s.de) $('#volver').href = s.de;
+}
+$('#fLogin').onsubmit = async e => {
+  e.preventDefault(); msg('#eLogin'); const b = $('#fLogin .btn'); b.disabled = true;
+  try { await entrar({ usuario: $('#u').value.trim(), clave: $('#c').value.trim() }); }
+  catch (x) { msg('#eLogin', x.auth ? x.message : 'No hay conexión. Intenta otra vez.'); }
+  b.disabled = false;
+};
+$('#mer').innerHTML = ['Todos'].concat(C.MERCADOS).map(m => `<option>${esc(m)}</option>`).join('');
+$('#foto').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f);
+  try {
+    const i = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = url; });
+    const k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+    foto = c.toDataURL('image/jpeg', .8); $('#prev').src = foto; $('#prev').hidden = false; $('#fTxt').textContent = 'Imagen lista · toca para cambiarla';
+  } catch (x) { msg('#eNuevo', 'No se pudo leer la imagen. Prueba con otra.'); } finally { URL.revokeObjectURL(url); }
+};
+$('#fNuevo').onsubmit = async e => {
+  e.preventDefault(); msg('#eNuevo'); const b = $('#bEnviar'); b.disabled = true; b.textContent = 'Enviando…';
+  try {
+    const r = await api({ tipo: 'ticket', id: idNuevo, detalle: $('#det').value, mercado: $('#mer').value, urgente: $('#urg').checked, foto });
+    if (!r.ok) throw Object.assign(new Error(r.error), { val: true });
+    idNuevo = uid(); foto = ''; $('#fNuevo').reset(); $('#prev').hidden = true; $('#fTxt').textContent = 'Elegir imagen';
+    msg('#eNuevo', `Pedido${r.num ? ' #' + r.num : ''} enviado. Aquí abajo verás la respuesta.`, true);
+    cargar().catch(() => { });
+  } catch (x) { msg('#eNuevo', x.val ? x.message : 'No hay conexión. Tu pedido sigue aquí: vuelve a enviarlo cuando tengas señal.'); }
+  b.disabled = false; b.textContent = 'Enviar pedido';
+};
+(async () => {
+  for (const s of sesiones()) {
+    try { return await entrar(s); }
+    catch (x) { if (!x.auth) { S = s; $('#zona').hidden = false; $('#volver').href = s.de; $('#lista').innerHTML = '<p class="sub">No se pudieron cargar los pedidos. Revisa tu conexión y vuelve a abrir esta página.</p>'; return; } }
+  }
+  $('#fLogin').hidden = false;
+})();
+</script>
+</body>
+</html>

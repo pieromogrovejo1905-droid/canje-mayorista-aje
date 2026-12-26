@@ -133,6 +133,7 @@
     <button class="big main" id="bCanje"><span class="ic">+</span><div><b>Registrar canje</b><span>Paquetes comprados, drop y premio entregado</span></div></button>
     <button class="big" id="bInc"><span class="ic">!</span><div><b>Reportar incidencia</b><span>Sin mercadería, sin premios, mercado cerrado…</span></div></button>
     <button class="big" id="bHist"><span class="ic">☰</span><div><b>Mis registros de hoy</b><span id="bHistS">Canjes, asistencia e incidencias</span></div></button>
+    <a class="big" id="bPed" href="pedidos.html" style="text-decoration:none" hidden><span class="ic">✎</span><div><b>Pedir un cambio</b><span>Algo que ajustar en la app, y el estado de tus pedidos</span></div></a>
     <button class="salir" id="bSalir">Cerrar sesión</button>
   </section>
 
@@ -388,7 +389,7 @@ function arrancar() {
   $('#demoBar').hidden = !DEMO; pintarRed();
   if (!sesion) { $('#lDemo').hidden = !DEMO; ver('vLogin'); return; }
   const esSup = /^(supervisor|coordinador)/.test(sesion.rol);
-  $('#iMercadoSel').hidden = !esSup;
+  $('#iMercadoSel').hidden = !esSup; $('#bPed').hidden = !esSup;
   if (esSup) { $('#iMercado').innerHTML = C.MERCADOS.map(m => `<option>${m}</option>`).join(''); $('#iMercado').value = LS.get('mercadoSup', C.MERCADOS[0]); }
   pintarInicio(); ver('vInicio'); enviarCola(); refrescarDrops();
 }
