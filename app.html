@@ -60,7 +60,8 @@
   .foto{display:flex;align-items:center;gap:12px;border:1px dashed #b8bee0;border-radius:12px;padding:10px;cursor:pointer;background:#fafbff}
   .foto img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:var(--line)}
   .foto span{font-size:14px;color:var(--ink2)}
-  .foto input{display:none}
+  .foto input,.gal input{display:none}
+  .gal{display:block;margin:6px 0 0;padding:11px;border:1px solid var(--line);border-radius:12px;text-align:center;font-size:14px;font-weight:600;color:var(--accent);background:#fff;cursor:pointer}
   .calc{border-radius:14px;padding:14px;margin-top:14px;background:var(--accent-soft)}
   .calc.no{background:var(--err-soft)}
   .calc .r{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
@@ -182,7 +183,9 @@
       <div class="calc" id="cCalc" hidden></div>
       <table class="tabla" id="cTabla"></table>
       <label class="foto" for="cFotoB"><img id="cFotoBPrev" alt=""><span id="cFotoBTxt">Foto de la boleta o compra (obligatoria)</span><input type="file" id="cFotoB" accept="image/*" capture="environment"></label>
+      <label class="gal" for="cFotoBG">Elegir de la galería<input type="file" id="cFotoBG" accept="image/*"></label>
       <label class="foto" for="cFotoP" style="margin-top:10px"><img id="cFotoPPrev" alt=""><span id="cFotoPTxt">Foto del cliente con su premio (obligatoria)</span><input type="file" id="cFotoP" accept="image/*" capture="environment"></label>
+      <label class="gal" for="cFotoPG">Elegir de la galería<input type="file" id="cFotoPG" accept="image/*"></label>
       <label for="cNota">Nota (opcional)</label>
       <input type="text" id="cNota" placeholder="Algo que debamos saber">
       <div class="err" id="cErr" hidden></div>
@@ -200,6 +203,7 @@
       <label for="nDet">Detalle</label>
       <textarea id="nDet" placeholder="Cuéntanos qué pasó y desde qué hora"></textarea>
       <label class="foto" for="nFoto" style="margin-top:14px"><img id="nFotoPrev" alt=""><span id="nFotoTxt">Foto (opcional)</span><input type="file" id="nFoto" accept="image/*" capture="environment"></label>
+      <label class="gal" for="nFotoG">Elegir de la galería<input type="file" id="nFotoG" accept="image/*"></label>
       <div class="err" id="nErr" hidden></div>
       <button class="btn" id="nGo">Enviar incidencia</button>
     </div>
@@ -229,7 +233,17 @@ function toast(t) { const d = document.createElement('div'); d.className = 'toas
 function err(id, t) { const e = $(id); e.textContent = t || ''; e.hidden = !t; }
 
 let sesion = LS.get('sesion', null);
-let drops = LS.get('drops', C.DROPS);
+// La tabla guardada en el celular solo vale para la misma versión de config.js.
+const KD = 'drops:' + (C.DROPS_V || '');
+let drops = LS.get(KD, C.DROPS);
+// Trae la tabla vigente sin que el canjista tenga que volver a ingresar.
+async function refrescarDrops() {
+  if (DEMO || !sesion || !navigator.onLine) return;
+  try {
+    const r = await api({ tipo: 'login', usuario: sesion.usuario, clave: sesion.clave });
+    if (r.ok && r.drops) { drops = r.drops; LS.set(KD, drops); if (!$('#vCanje').hidden) pintarCalculo(); }
+  } catch (e) { }
+}
 
 /* ---------- vistas ---------- */
 const VISTAS = ['vLogin', 'vInicio', 'vAsis', 'vDia', 'vCanje', 'vInc', 'vHist'];
@@ -298,11 +312,14 @@ async function comprimir(file, max = 1280, q = 0.7) {
 }
 const fotos = {};
 function campoFoto(id, txtOk) {
-  $('#' + id).addEventListener('change', async e => {
+  const alElegir = async e => {
     const f = e.target.files[0]; if (!f) return;
     try { fotos[id] = await comprimir(f); $('#' + id + 'Prev').src = fotos[id]; $('#' + id + 'Txt').textContent = txtOk; }
     catch (x) { toast('No se pudo leer la foto. Intenta otra vez.'); }
-  });
+    e.target.value = '';
+  };
+  $('#' + id).addEventListener('change', alElegir);
+  if ($('#' + id + 'G')) $('#' + id + 'G').addEventListener('change', alElegir);
 }
 function limpiarFoto(id, txt) { delete fotos[id]; $('#' + id).value = ''; $('#' + id + 'Prev').removeAttribute('src'); $('#' + id + 'Txt').textContent = txt; }
 campoFoto('aFoto', 'Selfie lista · toca para cambiarla');
@@ -333,7 +350,7 @@ $('#fLogin').addEventListener('submit', async e => {
       const r = await api({ tipo: 'login', usuario, clave });
       if (!r.ok) return err('#lErr', r.error || 'Usuario o contraseña incorrectos.');
       sesion = { usuario, clave, nombre: r.usuario.nombre, mercado: r.usuario.mercado, rol: r.usuario.rol };
-      if (r.drops) { drops = r.drops; LS.set('drops', drops); }
+      if (r.drops) { drops = r.drops; LS.set(KD, drops); }
     } catch (x) { return err('#lErr', 'No hay conexión. Para el primer ingreso necesitas señal.'); }
     finally { $('#lBtn').disabled = false; $('#lBtn').textContent = 'Ingresar'; }
   }
@@ -373,7 +390,7 @@ function arrancar() {
   const esSup = /^(supervisor|coordinador)/.test(sesion.rol);
   $('#iMercadoSel').hidden = !esSup;
   if (esSup) { $('#iMercado').innerHTML = C.MERCADOS.map(m => `<option>${m}</option>`).join(''); $('#iMercado').value = LS.get('mercadoSup', C.MERCADOS[0]); }
-  pintarInicio(); ver('vInicio'); enviarCola();
+  pintarInicio(); ver('vInicio'); enviarCola(); refrescarDrops();
 }
 $('#iMercado').onchange = () => { LS.set('mercadoSup', $('#iMercado').value); pintarInicio(); };
 

@@ -53,7 +53,7 @@ function setup() {
 
   const dr = ss.getSheetByName('Drops');
   if (dr.getLastRow() < 2) {
-    const prod = [[24, 3, 8], [50, 6, 15], [150, 9, 30], [500, 15, 45], [800, 20, 60]];
+    const prod = [[24, 3, 6], [50, 6, 12], [150, 9, 18], [500, 15, 24], [800, 20, 30]];
     const otros = [[12, 3, 6], [25, 6, 12], [50, 9, 18], [80, 15, 24], [150, 20, 30]];
     const filas = prod.map(function (r, i) { return ['Productores', i + 1].concat(r); })
       .concat(otros.map(function (r, i) { return ['otros', i + 1].concat(r); }));

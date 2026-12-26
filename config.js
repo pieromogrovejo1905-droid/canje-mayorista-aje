@@ -10,8 +10,9 @@ window.AJE = {
   // Mecánica (igual que la hoja "IMPULSO Y CANJES MAYORISTA LIMA 2026").
   // paq = paquetes mínimos de cada drop (D1..D5); FAMILIAR / PERSONAL = unidades de premio por drop.
   // El backend manda la versión vigente; esta copia se usa sin conexión.
+  DROPS_V: '2026-12-26', // cambiar cada vez que cambie la tabla
   DROPS: {
-    Productores: { paq: [24, 50, 150, 500, 800], FAMILIAR: [3, 6, 9, 15, 20], PERSONAL: [8, 15, 30, 45, 60] },
+    Productores: { paq: [24, 50, 150, 500, 800], FAMILIAR: [3, 6, 9, 15, 20], PERSONAL: [6, 12, 18, 24, 30] },
     otros:       { paq: [12, 25, 50, 80, 150],  FAMILIAR: [3, 6, 9, 15, 20], PERSONAL: [6, 12, 18, 24, 30] },
   },
 

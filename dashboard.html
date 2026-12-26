@@ -185,7 +185,7 @@ body.interno span.solo-int,body.interno .badge-int.solo-int{display:inline-block
   <section class="card"><h2>Mecánica del canje</h2><div class="sub">El mayorista canjea según los paquetes comprados en el día. Premio en unidades de bebida, según formato.</div>
     <div class="sub" style="margin:0 0 6px;color:var(--ink2);font-weight:600">Productores</div><div class="drops" id="dropsProd"></div>
     <div class="sub" style="margin:12px 0 6px;color:var(--ink2);font-weight:600">Caquetá, Unicachi Norte y Huamantanga</div><div class="drops" id="dropsOtros"></div>
-    <div class="sub" style="margin:10px 0 0">Productores: desde el 21/10 el premio personal sube a 8 · 15 · 30 · 45 · 60 unidades (familiar sin cambio).</div>
+    <div class="sub" style="margin:10px 0 0">Productores: del 21/10 al 25/12 el premio personal fue 8 · 15 · 30 · 45 · 60 unidades; desde el 26/12 es 6 · 12 · 18 · 24 · 30 (familiar sin cambio).</div>
   </section>
 
   <section class="card solo-int" id="secEquipo"><h2>Equipo en campo</h2><div class="sub" id="subEquipo">Asistencia de los canjistas según la app</div><div class="tw"><table id="tEquipo"></table></div></section>
@@ -437,8 +437,8 @@ $('#btnCsv').onclick = async () => {
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); }
 
 // mecánica
-const PREM = { F:[3,6,9,15,20], P:[6,12,18,24,30], Pn:[8,15,30,45,60] };
-$('#dropsProd').innerHTML = PAQ.Productores.map((p,i) => `<div class="drop"><b>D${i+1} · ${p} paq.</b><span>Familiar: ${PREM.F[i]} unid.</span><span>Personal: ${PREM.P[i]} → ${PREM.Pn[i]} unid.</span></div>`).join('');
+const PREM = { F:[3,6,9,15,20], P:[6,12,18,24,30] };
+$('#dropsProd').innerHTML = PAQ.Productores.map((p,i) => `<div class="drop"><b>D${i+1} · ${p} paq.</b><span>Familiar: ${PREM.F[i]} unid.</span><span>Personal: ${PREM.P[i]} unid.</span></div>`).join('');
 $('#dropsOtros').innerHTML = PAQ.otros.map((p,i) => `<div class="drop"><b>D${i+1} · ${p} paq.</b><span>Familiar: ${PREM.F[i]} unid.</span><span>Personal: ${PREM.P[i]} unid.</span></div>`).join('');
 
 $('#lCalidad').innerHTML = `<div class="inc"><span class="t">24/09</span><div>Productores figura como FERIADO pero tiene 18 canjes y 104 unidades. Se cuentan; la bebida queda "Sin registrar".</div></div>
