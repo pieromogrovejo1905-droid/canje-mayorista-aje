@@ -259,10 +259,12 @@ function bebidaDia() { const b = LS.get('bebidaDia', null); return b && b.fecha 
 
 /* ---------- mecánica ---------- */
 function tabla(mercado) { return drops[mercado] || drops.otros; }
+// Paquetes mínimos por drop: personal puede tener los suyos.
+function minimos(t, formato) { return t['paq_' + formato] || t.paq; }
 function calcular(mercado, formato, paq) {
-  const t = tabla(mercado); let d = -1;
-  t.paq.forEach((min, i) => { if (paq >= min) d = i; });
-  return d < 0 ? null : { drop: d + 1, premio: t[formato][d], minimo: t.paq[d] };
+  const t = tabla(mercado), mins = minimos(t, formato); let d = -1;
+  mins.forEach((min, i) => { if (paq >= min) d = i; });
+  return d < 0 ? null : { drop: d + 1, premio: t[formato][d], minimo: mins[d] };
 }
 
 /* ---------- red y cola ---------- */
@@ -434,15 +436,15 @@ $('#dGo').onclick = () => {
 segmento('#cFormato', f => { llenarBebidas('#cBebida', '#cOtra', f, (bebidaDia() || {}).formato === f ? bebidaDia().bebida : ''); pintarCalculo(); });
 $('#cPaq').addEventListener('input', pintarCalculo);
 function pintarCalculo() {
-  const m = mercadoActual(), f = segValor('#cFormato'), paq = parseInt($('#cPaq').value, 10) || 0, t = tabla(m);
+  const m = mercadoActual(), f = segValor('#cFormato'), paq = parseInt($('#cPaq').value, 10) || 0, t = tabla(m), mins = minimos(t, f);
   const r = f && paq ? calcular(m, f, paq) : null;
-  $('#cTabla').innerHTML = `<tr><th>Drop</th>${t.paq.map((_, i) => `<th>D${i + 1}</th>`).join('')}</tr><tr><td>Paquetes</td>${t.paq.map(p => `<td>${p}+</td>`).join('')}</tr>` +
+  $('#cTabla').innerHTML = `<tr><th>Drop</th>${mins.map((_, i) => `<th>D${i + 1}</th>`).join('')}</tr><tr><td>Paquetes</td>${mins.map(p => `<td>${p}+</td>`).join('')}</tr>` +
     (f ? `<tr class="${r ? '' : ''}"><td>Unid.</td>${t[f].map((u, i) => `<td style="${r && r.drop === i + 1 ? 'background:var(--accent-soft);font-weight:700' : ''}">${u}</td>`).join('')}</tr>` : '');
   const c = $('#cCalc');
   if (!f || !paq) { c.hidden = true; return; }
   c.hidden = false; c.classList.toggle('no', !r);
   c.innerHTML = r ? `<div class="r"><span>Drop <b>D${r.drop}</b></span><span>Premio <b>${r.premio}</b> unid.</span></div><div class="t">${paq} paquetes · desde ${r.minimo} paquetes corresponde D${r.drop}</div>`
-    : `<div class="r"><span>No alcanza el drop 1</span></div><div class="t">Necesita al menos ${t.paq[0]} paquetes para canjear. Faltan ${t.paq[0] - paq}.</div>`;
+    : `<div class="r"><span>No alcanza el drop 1</span></div><div class="t">Necesita al menos ${mins[0]} paquetes para canjear. Faltan ${mins[0] - paq}.</div>`;
 }
 $('#bCanje').onclick = () => {
   const ent = reg().items.some(x => x.tipo === 'asistencia' && x.marca === 'Entrada' && x.mercado === mercadoActual());
@@ -460,7 +462,7 @@ $('#cGo').onclick = () => {
   if (!bebida) return err('#cErr', 'Elige la bebida que entregaste.');
   if (!paq) return err('#cErr', 'Escribe cuántos paquetes compró.');
   const r = calcular(m, f, paq);
-  if (!r) return err('#cErr', `Con ${paq} paquetes no hay canje: el drop 1 pide ${tabla(m).paq[0]}.`);
+  if (!r) return err('#cErr', `Con ${paq} paquetes no hay canje: el drop 1 pide ${minimos(tabla(m), f)[0]}.`);
   if (!fotos.cFotoB) return err('#cErr', 'Falta la foto de la boleta o compra.');
   if (!fotos.cFotoP) return err('#cErr', 'Falta la foto del cliente con su premio.');
   encolar({ tipo: 'canje', mercado: m, cliente: $('#cCliente').value.trim(), formato: f, bebida, paquetes: paq, drop: r.drop, premio: r.premio,
