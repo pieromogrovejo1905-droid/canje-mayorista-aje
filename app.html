@@ -78,6 +78,11 @@
   .item small{color:var(--muted);display:block}
   .back{border:0;background:none;font:inherit;color:var(--accent);font-weight:600;padding:4px 0 10px;cursor:pointer}
   .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:50;max-width:90vw;text-align:center}
+  .pop{position:fixed;inset:0;z-index:40;background:rgba(11,31,77,.55);display:grid;place-items:center;padding:20px}
+  .pop .card{width:100%;max-width:420px;max-height:85vh;overflow:auto;margin:0;padding:20px}
+  .pop h2{margin:12px 0 4px;font-size:20px}
+  .pop p{margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+  .pop a.btn{display:block;text-align:center;text-decoration:none}
   .demo{background:var(--warn-soft);color:var(--warn);font-size:13px;text-align:center;padding:8px 16px}
   .salir{border:0;background:none;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;display:block;margin:18px auto 0}
   .login-top{text-align:center;padding:10px 0 4px}
@@ -216,6 +221,18 @@
     <div class="card"><h2>Mis registros de hoy</h2><p class="sub" id="hSubT"></p><div id="hList"></div></div>
   </section>
 </main>
+
+<!-- AVISO: respuesta a un pedido -->
+<div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popT" hidden>
+  <div class="card">
+    <span class="chip" id="popE"></span>
+    <h2 id="popT"></h2>
+    <div class="sub" id="popD" style="margin:0"></div>
+    <p id="popR"></p>
+    <button class="btn" id="popOk">Entendido</button>
+    <a class="btn sec" id="popVer" href="pedidos.html">Ver mi pedido</a>
+  </div>
+</div>
 
 <script>
 const C = window.AJE, DEMO = !C.API_URL;
@@ -393,9 +410,40 @@ function arrancar() {
   const esSup = /^(supervisor|coordinador)/.test(sesion.rol);
   $('#iMercadoSel').hidden = !esSup; $('#bPed').hidden = !esSup;
   if (esSup) { $('#iMercado').innerHTML = C.MERCADOS.map(m => `<option>${m}</option>`).join(''); $('#iMercado').value = LS.get('mercadoSup', C.MERCADOS[0]); }
-  pintarInicio(); ver('vInicio'); enviarCola(); refrescarDrops();
+  pintarInicio(); ver('vInicio'); enviarCola(); refrescarDrops(); revisarPedidos();
 }
 $('#iMercado').onchange = () => { LS.set('mercadoSup', $('#iMercado').value); pintarInicio(); };
+
+/* ---------- aviso de pedidos respondidos ---------- */
+// Al supervisor le sale un aviso cuando su pedido queda atendido o le falta un dato. Una sola vez por respuesta.
+const AVISAR = { 'Atendido': ['ok', '¡Tu pedido ya está listo!'], 'Falta información': ['warn', 'Nos falta un dato de tu pedido'] };
+const igualU = s => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+const claveAviso = t => [t.id, t.estado, t.actualizado].join('|');
+let porAvisar = [];
+async function revisarPedidos() {
+  if (DEMO || !sesion || !/^(supervisor|coordinador)/.test(sesion.rol) || !navigator.onLine || document.hidden || $('#vInicio').hidden || !$('#pop').hidden) return;
+  try {
+    const u = sesion.usuario, r = await api({ tipo: 'tickets', usuario: u, clave: sesion.clave });
+    if (!r.ok || !sesion || sesion.usuario !== u) return;
+    const vistos = LS.get('avisosVistos', []), desde = new Date(Date.now() - 7 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
+    porAvisar = r.tickets.filter(t => AVISAR[t.estado] && igualU(t.usuario) === igualU(u) && String(t.actualizado).slice(0, 10) >= desde && !vistos.includes(claveAviso(t)));
+    mostrarAviso();
+  } catch (e) { }
+}
+function mostrarAviso() {
+  const t = porAvisar[0];
+  // Nunca encima de un registro a medio llenar.
+  if (!t || $('#vInicio').hidden) { $('#pop').hidden = true; return; }
+  const [cl, titulo] = AVISAR[t.estado];
+  $('#popE').className = 'chip ' + cl; $('#popE').textContent = t.estado; $('#popT').textContent = titulo;
+  $('#popD').textContent = `Pedido #${t.num} · ${t.mercado}`; $('#popR').textContent = t.respuesta;
+  $('#pop').hidden = false; $('#popOk').focus();
+}
+function avisoVisto() { const t = porAvisar.shift(); if (t) LS.set('avisosVistos', LS.get('avisosVistos', []).concat(claveAviso(t)).slice(-50)); }
+$('#popOk').onclick = () => { avisoVisto(); mostrarAviso(); };
+$('#popVer').onclick = avisoVisto;
+document.addEventListener('visibilitychange', revisarPedidos);
+setInterval(revisarPedidos, 120000);
 
 /* ---------- asistencia ---------- */
 let marca = 'Entrada';
