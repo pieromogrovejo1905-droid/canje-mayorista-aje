@@ -22,7 +22,8 @@ const ESQUEMA = {
   Incidencias: ['id', 'registrado', 'fecha', 'hora', 'canjista', 'mercado', 'tipo_incidencia', 'detalle', 'foto'],
   Equipo: ['nombre', 'rol', 'mercado', 'activo', 'usuario', 'contrasena', 'celular'],
   // Una fila por mercado y drop. mercado = "otros" aplica a los mercados que no tengan filas propias.
-  Drops: ['mercado', 'drop', 'paquetes_min', 'premio_familiar', 'premio_personal'],
+  // paquetes_min_personal: solo si el formato personal pide otros paquetes; vacío = usa paquetes_min.
+  Drops: ['mercado', 'drop', 'paquetes_min', 'premio_familiar', 'premio_personal', 'paquetes_min_personal'],
   Config: ['clave', 'valor', 'nota'],
   // Pedidos de cambios del supervisor y de Free. Las 3 últimas columnas las llena el agente de tickets.
   Tickets: ['id', 'num', 'registrado', 'usuario', 'nombre', 'rol', 'mercado', 'urgente', 'detalle', 'foto', 'notas',
@@ -56,11 +57,11 @@ function setup() {
 
   const dr = ss.getSheetByName('Drops');
   if (dr.getLastRow() < 2) {
-    const prod = [[24, 3, 6], [50, 6, 12], [150, 9, 18], [500, 15, 24], [800, 20, 30]];
-    const otros = [[12, 3, 6], [25, 6, 12], [50, 9, 18], [80, 15, 24], [150, 20, 30]];
+    const prod = [[24, 3, 4, 12], [50, 6, 8, 25], [150, 9, 14, 80], [500, 15, 20, 250], [800, 20, 25, 400]];
+    const otros = [[12, 3, 6, ''], [25, 6, 12, ''], [50, 9, 18, ''], [80, 15, 24, ''], [150, 20, 30, '']];
     const filas = prod.map(function (r, i) { return ['Productores', i + 1].concat(r); })
       .concat(otros.map(function (r, i) { return ['otros', i + 1].concat(r); }));
-    dr.getRange(2, 1, filas.length, 5).setValues(filas);
+    dr.getRange(2, 1, filas.length, 6).setValues(filas);
   }
 
   const eq = ss.getSheetByName('Equipo');
@@ -290,7 +291,7 @@ function esJefe_(u) { return /^(supervisor|coordinador)/.test(String(u && u.rol 
 /* Mecánica                                                            */
 /* ------------------------------------------------------------------ */
 
-/** { Productores: {paq:[..], FAMILIAR:[..], PERSONAL:[..]}, otros: {...} } desde la hoja Drops. */
+/** { Productores: {paq:[..], paq_PERSONAL:[..] (opcional), FAMILIAR:[..], PERSONAL:[..]}, otros: {...} } desde la hoja Drops. */
 function drops_() {
   const o = {};
   leer_('Drops').forEach(function (r) {
@@ -298,6 +299,12 @@ function drops_() {
     if (!(i >= 0 && i < 10)) return;
     o[k] = o[k] || { paq: [], FAMILIAR: [], PERSONAL: [] };
     o[k].paq[i] = Number(r.paquetes_min); o[k].FAMILIAR[i] = Number(r.premio_familiar); o[k].PERSONAL[i] = Number(r.premio_personal);
+    const mp = Number(r.paquetes_min_personal);
+    if (mp > 0) (o[k].paq_PERSONAL = o[k].paq_PERSONAL || [])[i] = mp;
+  });
+  // Mínimos de personal incompletos: se completan con los comunes.
+  Object.keys(o).forEach(function (k) {
+    if (o[k].paq_PERSONAL) o[k].paq_PERSONAL = o[k].paq.map(function (min, i) { return o[k].paq_PERSONAL[i] || min; });
   });
   return o;
 }
@@ -306,7 +313,7 @@ function calcular_(mercado, formato, paq) {
   const d = drops_(), t = d[mercado] || d.otros;
   if (!t) throw new Error('La hoja Drops está vacía');
   let i = -1;
-  t.paq.forEach(function (min, n) { if (paq >= min) i = n; });
+  (t['paq_' + formato] || t.paq).forEach(function (min, n) { if (paq >= min) i = n; });
   return i < 0 ? null : { drop: i + 1, premio: t[formato][i] };
 }
 
